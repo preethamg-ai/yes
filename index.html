@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royal Spins Casino</title>
+    <!-- Pulls in Tailwind CSS directly without needing to install anything -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(600px) rotate(360deg); opacity: 0; }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px 0px rgba(236, 72, 153, 0.5); border-color: #facc15; }
+            50% { box-shadow: 0 0 50px 10px rgba(236, 72, 153, 0.8); border-color: #fef08a; }
+        }
+        .win-glow {
+            animation: pulse-glow 1.5s infinite;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+        
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        .blur-effect {
+            filter: blur(2px);
+            opacity: 0.8;
+            transform: scale(0.95);
+        }
+        .slot-gradient-red { background-image: linear-gradient(to bottom right, #ef4444, #b91c1c); box-shadow: inset 0 2px 4px rgba(0,0,0,0.4), 0 4px 6px -1px rgba(239, 68, 68, 0.5); }
+        .slot-gradient-blue { background-image: linear-gradient(to bottom right, #3b82f6, #1d4ed8); box-shadow: inset 0 2px 4px rgba(0,0,0,0.4), 0 4px 6px -1px rgba(59, 130, 246, 0.5); }
+        .slot-gradient-green { background-image: linear-gradient(to bottom right, #22c55e, #15803d); box-shadow: inset 0 2px 4px rgba(0,0,0,0.4), 0 4px 6px -1px rgba(34, 197, 94, 0.5); }
+        .slot-gradient-yellow { background-image: linear-gradient(to bottom right, #facc15, #ca8a04); box-shadow: inset 0 2px 4px rgba(0,0,0,0.4), 0 4px 6px -1px rgba(234, 179, 8, 0.5); }
+        .slot-gradient-purple { background-image: linear-gradient(to bottom right, #a855f7, #7e22ce); box-shadow: inset 0 2px 4px rgba(0,0,0,0.4), 0 4px 6px -1px rgba(168, 85, 247, 0.5); }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-950 via-teal-900 to-gray-900 font-sans text-white p-4 overflow-x-hidden relative">
+
+    <!-- Header / Dashboard -->
+    <div class="mb-8 text-center space-y-4 z-10 relative mt-4">
+        <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 tracking-wider drop-shadow-lg">
+            ROYAL SPINS
+        </h1>
+        
+        <div class="flex flex-col md:flex-row gap-4 justify-center items-center">
+            <div class="inline-block bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-8 py-4 shadow-xl">
+                <p class="text-gray-300 text-sm uppercase tracking-widest mb-1">Wallet Balance</p>
+                <p id="balanceDisplay" class="text-4xl font-mono font-bold text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]">
+                    ₹0
+                </p>
+            </div>
+            
+            <div class="flex gap-2 md:flex-col">
+                <button onclick="openModal('depositModal')" class="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl font-bold shadow-lg hover:scale-105 transition-transform border border-green-400">
+                    Deposit
+                </button>
+                <button onclick="openModal('withdrawModal')" class="px-6 py-2 bg-gradient-to-r from-red-500 to-rose-600 rounded-xl font-bold shadow-lg hover:scale-105 transition-transform border border-red-400">
+                    Withdraw
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Layout -->
+    <div class="flex flex-col xl:flex-row gap-8 items-center xl:items-start w-full max-w-6xl mx-auto mt-4 z-10 relative">
+        
+        <!-- Left Column: Machine & Legend -->
+        <div class="flex-1 flex flex-col items-center w-full">
+            
+            <div class="relative flex items-center">
+                <!-- The Machine Body -->
+                <div id="machineBody" class="relative z-10 bg-gray-900 border-4 border-gray-700 rounded-[2.5rem] p-6 shadow-2xl transition-colors duration-500">
+                    
+                    <div id="confettiContainer"></div>
+
+                    <!-- Internal Glass Screen -->
+                    <div class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/10 to-transparent pointer-events-none rounded-t-2xl z-20"></div>
+
+                        <!-- Slots Container -->
+                        <div class="flex gap-4 relative z-10" id="slotsContainer">
+                            <!-- Slot 1 -->
+                            <div id="slot0" class="w-24 h-32 md:w-32 md:h-40 rounded-xl flex items-center justify-center relative overflow-hidden transition-all duration-75 slot-gradient-red">
+                                <div id="blur0" class="absolute inset-0 flex flex-col justify-between opacity-30 hidden">
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                </div>
+                                <span id="slotText0" class="text-6xl md:text-8xl font-black text-red-100 drop-shadow-md">7</span>
+                            </div>
+                            <!-- Slot 2 -->
+                            <div id="slot1" class="w-24 h-32 md:w-32 md:h-40 rounded-xl flex items-center justify-center relative overflow-hidden transition-all duration-75 slot-gradient-blue">
+                                <div id="blur1" class="absolute inset-0 flex flex-col justify-between opacity-30 hidden">
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                </div>
+                                <span id="slotText1" class="text-6xl md:text-8xl font-black text-blue-100 drop-shadow-md">7</span>
+                            </div>
+                            <!-- Slot 3 -->
+                            <div id="slot2" class="w-24 h-32 md:w-32 md:h-40 rounded-xl flex items-center justify-center relative overflow-hidden transition-all duration-75 slot-gradient-yellow">
+                                <div id="blur2" class="absolute inset-0 flex flex-col justify-between opacity-30 hidden">
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                   <div class="h-4 bg-white/40 w-full blur-sm"></div>
+                                </div>
+                                <span id="slotText2" class="text-6xl md:text-8xl font-black text-yellow-100 drop-shadow-md">7</span>
+                            </div>
+                        </div>
+
+                        <!-- Status Message -->
+                        <div class="mt-6 text-center h-8">
+                            <p id="gameMessage" class="font-bold tracking-wide transition-all duration-300 text-gray-300 text-lg">
+                                PULL THE LEVER TO PLAY!
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Bet Controls UI -->
+                    <div class="mt-6 flex justify-center items-center px-4 font-mono">
+                        <div class="flex items-center gap-4 bg-black/40 p-2 px-6 rounded-xl border border-white/10 shadow-inner">
+                            <button onclick="changeBet(-10)" id="btnMinus" class="w-10 h-10 rounded-lg bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white font-black text-xl flex items-center justify-center transition-colors shadow-md active:scale-95 border border-gray-600">-</button>
+                            <div class="flex flex-col items-center min-w-[120px]">
+                                <span class="text-gray-400 text-xs tracking-widest">BET AMOUNT</span>
+                                <div class="flex items-center text-yellow-400 font-bold text-2xl drop-shadow-md">
+                                    <span>₹</span>
+                                    <input type="number" id="betInput" min="10" value="10" class="bg-transparent w-20 text-center outline-none border-b-2 border-transparent focus:border-yellow-500/50 transition-colors" onblur="validateBet()">
+                                </div>
+                            </div>
+                            <button onclick="changeBet(10)" id="btnPlus" class="w-10 h-10 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white font-black text-xl flex items-center justify-center transition-colors shadow-md active:scale-95 border border-emerald-600">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- The Lever -->
+                <div class="absolute -right-12 md:-right-16 top-1/2 -translate-y-1/2 flex flex-col items-center">
+                    <div class="w-8 h-16 bg-gray-800 border-r-2 border-y-2 border-gray-600 rounded-r-lg z-0 relative">
+                        <div id="leverArm" class="absolute top-1/2 left-4 -translate-y-1/2 w-4 h-48 md:h-64 origin-bottom transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] z-10" style="transform: rotate(-15deg);">
+                            <div class="w-3 h-full bg-gradient-to-r from-gray-400 via-gray-300 to-gray-500 rounded-full mx-auto shadow-xl border border-gray-400"></div>
+                            <button id="spinBtn" onclick="handleSpin()" class="absolute -top-6 -left-3 md:-left-4 w-10 h-10 md:w-12 md:h-12 rounded-full bg-gradient-to-br from-red-400 to-red-700 shadow-[inset_-2px_-2px_10px_rgba(0,0,0,0.5),0_5px_15px_rgba(0,0,0,0.5)] cursor-pointer hover:brightness-110 transition-all active:scale-95 disabled:cursor-not-allowed disabled:brightness-50"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="mt-8 max-w-md w-full bg-black/20 rounded-xl p-4 border border-white/5 text-sm text-gray-400">
+                <h3 class="text-white font-bold mb-2 uppercase tracking-wide">Winning Combos</h3>
+                <ul class="space-y-1 font-mono">
+                    <li class="flex justify-between"><span>3 Same Numbers & Colors:</span> <span class="text-green-400">200x Bet</span></li>
+                    <li class="flex justify-between"><span>3 Same Numbers:</span> <span class="text-green-400">25x Bet</span></li>
+                    <li class="flex justify-between"><span>3 Same Colors:</span> <span class="text-green-400">5x Bet</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Right Column: Spin History -->
+        <div class="w-full xl:w-96 bg-black/30 backdrop-blur-md border border-white/10 rounded-3xl flex flex-col shadow-2xl h-[600px]">
+            <div class="p-4 border-b border-white/10 bg-black/20 rounded-t-3xl">
+                <h3 class="text-yellow-400 font-bold uppercase tracking-widest text-center flex items-center justify-center gap-2">
+                    <span>📋</span> Winning Column
+                </h3>
+            </div>
+            <div id="historyContainer" class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+                <div class="h-full flex items-center justify-center text-gray-500 font-mono text-sm text-center">
+                    No spins yet.<br>Pull the lever to start!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deposit Modal -->
+    <div id="depositModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-emerald-500/50 rounded-2xl p-6 w-full max-w-md shadow-2xl relative overflow-hidden">
+            <!-- Success Overlay -->
+            <div id="depositSuccess" class="absolute inset-0 bg-emerald-900/95 hidden flex-col items-center justify-center z-20 backdrop-blur-md">
+                <div class="text-7xl mb-4 animate-bounce">✅</div>
+                <h2 class="text-3xl font-bold text-white mb-2">Payment Done!</h2>
+                <p id="depositSuccessText" class="text-emerald-200 font-mono text-lg"></p>
+            </div>
+
+            <h2 class="text-2xl font-bold text-emerald-400 mb-4 text-center">Deposit Funds</h2>
+            <p class="text-gray-400 text-sm text-center mb-6">Scan QR with any UPI app to pay</p>
+            
+            <div class="bg-white p-4 rounded-xl mx-auto w-48 h-48 mb-6 flex items-center justify-center shadow-inner relative">
+                <!-- Simple file name for the QR code! -->
+                <img src="upi-qr.png" alt="UPI QR Code" class="w-full h-full object-contain" onerror="this.style.display='none'; document.getElementById('qrFallback').classList.remove('hidden');" />
+                
+                <!-- Fallback SVG if image is not in folder yet -->
+                <svg id="qrFallback" viewBox="0 0 100 100" class="w-full h-full text-black hidden">
+                    <rect x="0" y="0" width="30" height="30" fill="none" stroke="currentColor" stroke-width="10"/>
+                    <rect x="70" y="0" width="30" height="30" fill="none" stroke="currentColor" stroke-width="10"/>
+                    <rect x="0" y="70" width="30" height="30" fill="none" stroke="currentColor" stroke-width="10"/>
+                    <rect x="10" y="10" width="10" height="10" fill="currentColor"/>
+                    <rect x="80" y="10" width="10" height="10" fill="currentColor"/>
+                    <rect x="10" y="80" width="10" height="10" fill="currentColor"/>
+                    <rect x="40" y="10" width="20" height="10" fill="currentColor"/>
+                    <rect x="10" y="40" width="10" height="20" fill="currentColor"/>
+                    <rect x="40" y="40" width="20" height="20" fill="currentColor"/>
+                    <rect x="70" y="40" width="20" height="10" fill="currentColor"/>
+                    <rect x="40" y="70" width="10" height="20" fill="currentColor"/>
+                    <rect x="60" y="60" width="10" height="10" fill="currentColor"/>
+                    <rect x="80" y="60" width="10" height="30" fill="currentColor"/>
+                </svg>
+
+                <div id="depositLoading" class="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-xl hidden flex-col items-center justify-center">
+                    <div class="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                    <p class="text-emerald-700 font-bold mt-2 text-xs uppercase tracking-widest">Verifying</p>
+                </div>
+            </div>
+            
+            <form onsubmit="handleDeposit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Amount (Min: ₹101)</label>
+                    <input type="number" id="depositInput" min="101" value="101" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white outline-none focus:border-emerald-500" required>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('depositModal')" id="depCancelBtn" class="flex-1 px-4 py-2 bg-gray-800 rounded-lg text-gray-300 hover:bg-gray-700">Cancel</button>
+                    <button type="submit" id="depSubmitBtn" class="flex-1 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 rounded-lg text-white font-bold">I Have Paid</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div id="withdrawModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-rose-500/50 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <h2 class="text-2xl font-bold text-rose-400 mb-4 text-center">Withdraw Winnings</h2>
+            <div class="bg-gray-800 rounded-xl p-4 mb-6 text-center">
+                <p class="text-sm text-gray-400">Available Balance</p>
+                <p class="text-2xl font-mono font-bold text-yellow-400" id="withdrawBalDisplay">₹0</p>
+            </div>
+            
+            <form onsubmit="handleWithdraw(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Withdraw Amount (Min: ₹501)</label>
+                    <input type="number" id="withdrawInput" min="501" value="501" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white outline-none focus:border-rose-500" required>
+                    <p id="withdrawError" class="text-xs text-rose-400 mt-1 hidden">Insufficient balance to withdraw.</p>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">UPI ID</label>
+                    <input type="text" id="upiInput" placeholder="e.g., player@upi" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white outline-none focus:border-rose-500" required>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('withdrawModal')" class="flex-1 px-4 py-2 bg-gray-800 rounded-lg text-gray-300 hover:bg-gray-700">Cancel</button>
+                    <button type="submit" id="withSubmitBtn" class="flex-1 px-4 py-2 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 rounded-lg text-white font-bold">Confirm Withdraw</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Game State ---
+        let balance = 0;
+        let betAmount = 10;
+        let isAnimating = false;
+        let historyData = [];
+
+        // Data arrays
+        const NUMBERS = [1, 3, 5, 7, 9];
+        const COLORS = [
+            { name: 'Red', class: 'slot-gradient-red', text: 'text-red-100' },
+            { name: 'Blue', class: 'slot-gradient-blue', text: 'text-blue-100' },
+            { name: 'Green', class: 'slot-gradient-green', text: 'text-green-100' },
+            { name: 'Gold', class: 'slot-gradient-yellow', text: 'text-yellow-100' },
+            { name: 'Purple', class: 'slot-gradient-purple', text: 'text-purple-100' }
+        ];
+
+        // --- Core Functions ---
+        function updateBalanceDisplay() {
+            document.getElementById('balanceDisplay').innerText = `₹${balance.toLocaleString()}`;
+            document.getElementById('withdrawBalDisplay').innerText = `₹${balance.toLocaleString()}`;
+            
+            // Validate withdraw button
+            const wBtn = document.getElementById('withSubmitBtn');
+            const wInput = document.getElementById('withdrawInput');
+            const wErr = document.getElementById('withdrawError');
+            if (balance < 501 || balance < parseInt(wInput.value)) {
+                wBtn.disabled = true;
+                wErr.classList.remove('hidden');
+            } else {
+                wBtn.disabled = false;
+                wErr.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('withdrawInput').addEventListener('input', updateBalanceDisplay);
+
+        function changeBet(amount) {
+            if (isAnimating) return;
+            betAmount = Math.max(10, betAmount + amount);
+            document.getElementById('betInput').value = betAmount;
+        }
+
+        function validateBet() {
+            let val = parseInt(document.getElementById('betInput').value);
+            if (isNaN(val) || val < 10) val = 10;
+            betAmount = val;
+            document.getElementById('betInput').value = betAmount;
+        }
+
+        function setGameMessage(msg, isWin = false) {
+            const msgEl = document.getElementById('gameMessage');
+            msgEl.innerText = msg;
+            if (isWin) {
+                msgEl.className = "font-bold tracking-wide transition-all duration-300 text-yellow-400 text-xl md:text-2xl scale-110 drop-shadow-[0_0_8px_rgba(250,204,21,0.8)]";
+                document.getElementById('machineBody').classList.add('win-glow');
+            } else {
+                msgEl.className = "font-bold tracking-wide transition-all duration-300 text-gray-300 text-lg";
+                document.getElementById('machineBody').classList.remove('win-glow');
+            }
+        }
+
+        // --- Modals ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function handleDeposit(e) {
+            e.preventDefault();
+            const amt = parseInt(document.getElementById('depositInput').value);
+            if (amt >= 101) {
+                document.getElementById('depositLoading').classList.remove('hidden');
+                document.getElementById('depositLoading').classList.add('flex');
+                document.getElementById('depSubmitBtn').disabled = true;
+                document.getElementById('depCancelBtn').disabled = true;
+
+                // Fake network delay
+                setTimeout(() => {
+                    document.getElementById('depositLoading').classList.add('hidden');
+                    document.getElementById('depositLoading').classList.remove('flex');
+                    document.getElementById('depositSuccessText').innerText = `+₹${amt} Added`;
+                    document.getElementById('depositSuccess').classList.remove('hidden');
+                    document.getElementById('depositSuccess').classList.add('flex');
+                    
+                    balance += amt;
+                    updateBalanceDisplay();
+                    setGameMessage(`₹${amt} Deposited Successfully!`);
+
+                    setTimeout(() => {
+                        closeModal('depositModal');
+                        document.getElementById('depositSuccess').classList.add('hidden');
+                        document.getElementById('depositSuccess').classList.remove('flex');
+                        document.getElementById('depositInput').value = 101;
+                        document.getElementById('depSubmitBtn').disabled = false;
+                        document.getElementById('depCancelBtn').disabled = false;
+                    }, 1500);
+                }, 2000);
+            }
+        }
+
+        function handleWithdraw(e) {
+            e.preventDefault();
+            const amt = parseInt(document.getElementById('withdrawInput').value);
+            const upi = document.getElementById('upiInput').value;
+            if (amt >= 501 && balance >= amt) {
+                balance -= amt;
+                updateBalanceDisplay();
+                setGameMessage(`₹${amt} Withdrawn to ${upi}!`);
+                closeModal('withdrawModal');
+                document.getElementById('withdrawInput').value = 501;
+                document.getElementById('upiInput').value = '';
+            }
+        }
+
+        // --- Slot Mechanics & Rigged Logic ---
+        function getRandomSlot() {
+            return {
+                number: NUMBERS[Math.floor(Math.random() * NUMBERS.length)],
+                color: COLORS[Math.floor(Math.random() * COLORS.length)]
+            };
+        }
+
+        function getRiggedOutcome(currentBalance, bet) {
+            const remainingBalance = currentBalance - bet;
+            const isLastSpin = remainingBalance < bet;
+            let outcome = 'RANDOM';
+
+            // 1 in a million Mega Jackpot (200x)
+            if (Math.floor(Math.random() * 1000000) === 0) outcome = 'MEGA';
+            // Pity Mechanic: Last spin saves you 80% of the time with a 5x color win
+            else if (isLastSpin) {
+                if (Math.random() < 0.80) outcome = 'COLOR';
+                else outcome = 'LOSE';
+            }
+            // Drain balance slowly if they have lots of money
+            else if (remainingBalance > bet * 10) {
+                if (Math.random() < 0.60) outcome = 'LOSE';
+            }
+            // Help them out if they are getting low
+            else if (remainingBalance < bet * 5) {
+                if (Math.random() < 0.30) outcome = 'COLOR';
+            }
+
+            let result = [];
+            if (outcome === 'MEGA') {
+                const num = NUMBERS[Math.floor(Math.random() * NUMBERS.length)];
+                const col = COLORS[Math.floor(Math.random() * COLORS.length)];
+                result = [{number: num, color: col}, {number: num, color: col}, {number: num, color: col}];
+            } else if (outcome === 'COLOR') {
+                const col = COLORS[Math.floor(Math.random() * COLORS.length)];
+                let n1 = NUMBERS[Math.floor(Math.random() * NUMBERS.length)];
+                let n2 = NUMBERS[Math.floor(Math.random() * NUMBERS.length)];
+                let n3 = NUMBERS[Math.floor(Math.random() * NUMBERS.length)];
+                if (n1 === n2 && n2 === n3) n3 = NUMBERS[(NUMBERS.indexOf(n3) + 1) % NUMBERS.length];
+                result = [{number: n1, color: col}, {number: n2, color: col}, {number: n3, color: col}];
+            } else if (outcome === 'LOSE') {
+                let isWin = true;
+                while(isWin) {
+                   result = [getRandomSlot(), getRandomSlot(), getRandomSlot()];
+                   const numMatch = result[0].number === result[1].number && result[1].number === result[2].number;
+                   const colMatch = result[0].color.name === result[1].color.name && result[1].color.name === result[2].color.name;
+                   isWin = numMatch || colMatch;
+                }
+            } else {
+                let isMega = true;
+                while (isMega) {
+                  result = [getRandomSlot(), getRandomSlot(), getRandomSlot()];
+                  const numMatch = result[0].number === result[1].number && result[1].number === result[2].number;
+                  const colMatch = result[0].color.name === result[1].color.name && result[1].color.name === result[2].color.name;
+                  isMega = numMatch && colMatch;
+                }
+            }
+            return result;
+        }
+
+        function updateSlotDOM(index, slotData, isSpinning) {
+            const slotEl = document.getElementById(`slot${index}`);
+            const textEl = document.getElementById(`slotText${index}`);
+            const blurEl = document.getElementById(`blur${index}`);
+
+            // Reset classes
+            slotEl.className = `w-24 h-32 md:w-32 md:h-40 rounded-xl flex items-center justify-center relative overflow-hidden transition-all duration-75 ${slotData.color.class}`;
+            textEl.className = `text-6xl md:text-8xl font-black drop-shadow-md ${slotData.color.text}`;
+            textEl.innerText = slotData.number;
+
+            if (isSpinning) {
+                slotEl.classList.add('blur-effect');
+                blurEl.classList.remove('hidden');
+            } else {
+                slotEl.classList.remove('blur-effect');
+                blurEl.classList.add('hidden');
+                slotEl.classList.add('shadow-xl');
+            }
+        }
+
+        function triggerConfetti() {
+            const container = document.getElementById('confettiContainer');
+            container.innerHTML = '';
+            const colors = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7'];
+            
+            for (let i = 0; i < 60; i++) {
+                const conf = document.createElement('div');
+                const left = Math.random() * 100;
+                const animDuration = 1.5 + Math.random() * 2;
+                const delay = Math.random() * 0.5;
+                
+                conf.className = "absolute top-[-10%] z-50 pointer-events-none";
+                conf.style.left = `${left}%`;
+                conf.style.width = `${Math.random() * 10 + 5}px`;
+                conf.style.height = `${Math.random() * 10 + 5}px`;
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                conf.style.animation = `fall ${animDuration}s linear forwards`;
+                conf.style.animationDelay = `${delay}s`;
+                conf.style.transform = `rotate(${Math.random() * 360}deg)`;
+                
+                container.appendChild(conf);
+            }
+            
+            setTimeout(() => { container.innerHTML = ''; }, 4000);
+        }
+
+        function addHistory(comboName, isWin, amount) {
+            const time = new Date().toLocaleTimeString();
+            historyData.unshift({ id: Date.now(), isWin, combo: comboName, amount, time });
+            if (historyData.length > 20) historyData.pop();
+
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '';
+            
+            historyData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-xl border flex items-center justify-between transition-all ${item.isWin ? 'bg-emerald-900/30 border-emerald-500/50' : 'bg-red-900/10 border-red-500/10'}`;
+                
+                div.innerHTML = `
+                    <div class="flex flex-col">
+                        <span class="font-bold text-sm ${item.isWin ? 'text-emerald-400' : 'text-gray-400'}">${item.combo}</span>
+                        <span class="text-xs text-gray-500 font-mono">${item.time}</span>
+                    </div>
+                    <div class="font-mono font-bold text-lg ${item.isWin ? 'text-emerald-400 drop-shadow-[0_0_5px_rgba(52,211,153,0.8)]' : 'text-red-400'}">
+                        ${item.isWin ? '+' : ''}₹${Math.abs(item.amount)}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function handleSpin() {
+            validateBet();
+            if (isAnimating) return;
+            if (balance < betAmount) {
+                setGameMessage("Not enough funds! Please Deposit.");
+                return;
+            }
+
+            const spinBet = betAmount;
+            isAnimating = true;
+            document.getElementById('machineBody').classList.remove('win-glow');
+            
+            // Deduct balance
+            balance -= spinBet;
+            updateBalanceDisplay();
+            setGameMessage(`-₹${spinBet} ... Spinning ...`);
+
+            // Disable buttons
+            document.getElementById('spinBtn').disabled = true;
+            document.getElementById('btnMinus').disabled = true;
+            document.getElementById('btnPlus').disabled = true;
+            document.getElementById('betInput').disabled = true;
+
+            // Animate Lever
+            const lever = document.getElementById('leverArm');
+            lever.style.transform = 'rotate(45deg)';
+            setTimeout(() => lever.style.transform = 'rotate(-15deg)', 300);
+
+            // Get Final Outcome
+            const finalResult = getRiggedOutcome(balance + spinBet, spinBet);
+            
+            // Spin Intervals
+            const intervals = [];
+            for (let i = 0; i < 3; i++) {
+                updateSlotDOM(i, getRandomSlot(), true);
+                intervals[i] = setInterval(() => {
+                    updateSlotDOM(i, getRandomSlot(), true);
+                }, 50 + (i * 10));
+            }
+
+            // Staggered stops
+            setTimeout(() => {
+                clearInterval(intervals[0]);
+                updateSlotDOM(0, finalResult[0], false);
+            }, 1000);
+
+            setTimeout(() => {
+                clearInterval(intervals[1]);
+                updateSlotDOM(1, finalResult[1], false);
+            }, 1500);
+
+            setTimeout(() => {
+                clearInterval(intervals[2]);
+                updateSlotDOM(2, finalResult[2], false);
+                
+                // Evaluate Win
+                const numMatch = finalResult[0].number === finalResult[1].number && finalResult[1].number === finalResult[2].number;
+                const colMatch = finalResult[0].color.name === finalResult[1].color.name && finalResult[1].color.name === finalResult[2].color.name;
+
+                let winAmount = 0;
+                let comboName = "No Match";
+                let isWin = false;
+
+                if (numMatch && colMatch) {
+                    winAmount = spinBet * 200;
+                    isWin = true;
+                    comboName = "MEGA JACKPOT";
+                    setGameMessage(`💸 MEGA JACKPOT! +₹${winAmount} 💸`, true);
+                    triggerConfetti();
+                } else if (numMatch) {
+                    winAmount = spinBet * 25;
+                    isWin = true;
+                    comboName = "NUMBER JACKPOT";
+                    setGameMessage(`🎰 JACKPOT! +₹${winAmount} 🎰`, true);
+                    triggerConfetti();
+                } else if (colMatch) {
+                    winAmount = spinBet * 5;
+                    isWin = true;
+                    comboName = "COLOR FLUSH";
+                    setGameMessage(`✨ COLOR FLUSH! +₹${winAmount} ✨`, true);
+                    triggerConfetti();
+                } else {
+                    setGameMessage("Try again!");
+                }
+
+                if (isWin) {
+                    balance += winAmount;
+                    updateBalanceDisplay();
+                }
+
+                addHistory(comboName, isWin, isWin ? winAmount : -spinBet);
+
+                // Re-enable controls
+                isAnimating = false;
+                document.getElementById('spinBtn').disabled = false;
+                document.getElementById('btnMinus').disabled = false;
+                document.getElementById('btnPlus').disabled = false;
+                document.getElementById('betInput').disabled = false;
+
+            }, 2000);
+        }
+
+        // Init
+        document.getElementById('betInput').value = betAmount;
+    </script>
+</body>
+</html>
